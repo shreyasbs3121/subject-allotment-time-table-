@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Subject Allotment Timetable System</title>
+    <style>
+        /* Reset and base styles */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: #f4f4f4;
+            color: #333;
+            padding: 20px;
+            line-height: 1.6;
+        }
+
+        h1 {
+            text-align: center;
+            margin-bottom: 30px;
+            color: #2c3e50;
+        }
+
+        /* Container for responsiveness */
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+        }
+
+        /* Subject management section */
+        .subject-section {
+            margin-bottom: 30px;
+        }
+
+        .subject-section h2 {
+            margin-bottom: 15px;
+            color: #34495e;
+        }
+
+        .subject-input {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+        }
+
+        input[type="text"] {
+            flex: 1;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            min-width: 200px;
+        }
+
+        button {
+            padding: 10px 15px;
+            background-color: #3498db;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+
+        button:hover {
+            background-color: #2980b9;
+        }
+
+        .subject-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .subject-item {
+            display: flex;
+            align-items: center;
+            background: #ecf0f1;
+            padding: 8px 12px;
+            border-radius: 4px;
+            gap: 8px;
+        }
+
+        .subject-item button {
+            padding: 5px 8px;
+            font-size: 0.8em;
+        }
+
+        .edit-btn {
+            background-color: #f39c12;
+        }
+
+        .edit-btn:hover {
+            background-color: #e67e22;
+        }
+
+        .delete-btn {
+            background-color: #e74c3c;
+        }
+
+        .delete-btn:hover {
+            background-color: #c0392b;
+        }
+
+        /* Timetable section */
+        .timetable-section {
+            margin-bottom: 30px;
+        }
+
+        .timetable-section h2 {
+            margin-bottom: 15px;
+            color: #34495e;
+        }
+
+        .timetable {
+            display: grid;
+            grid-template-columns: 100px repeat(8, 1fr);
+            gap: 5px;
+            margin-bottom: 20px;
+        }
+
+        .day-header {
+            font-weight: bold;
+            background-color: #34495e;
+            color: white;
+            padding: 10px;
+            text-align: center;
+        }
+
+        .period-header {
+            font-weight: bold;
+            background-color: #7f8c8d;
+            color: white;
+            padding: 10px;
+            text-align: center;
+        }
+
+        .timetable-cell {
+            background-color: #ecf0f1;
+            border: 1px solid #bdc3c7;
+            padding: 10px;
+            text-align: center;
+            min-height: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            word-wrap: break-word;
+        }
+
+        /* Buttons section */
+        .buttons {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .reset-btn {
+            background-color: #95a5a6;
+        }
+
+        .reset-btn:hover {
+            background-color: #7f8c8d;
+        }
+
+        /* Responsive design */
+        @media (max-width: 768px) {
+            .timetable {
+                grid-template-columns: 80px repeat(8, 1fr);
+                font-size: 0.8em;
+            }
+
+            .subject-input {
+                flex-direction: column;
+            }
+
+            .buttons {
+                flex-direction: column;
+                align-items: center;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .timetable {
+                grid-template-columns: 60px repeat(8, 1fr);
+                font-size: 0.7em;
+            }
+
+            .timetable-cell {
+                padding: 5px;
+                min-height: 40px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Subject Allotment Timetable System</h1>
+
+        <!-- Subject Management Section -->
+        <div class="subject-section">
+            <h2>Manage Subjects</h2>
+            <div class="subject-input">
+                <input type="text" id="subject-input" placeholder="Enter subject name">
+                <button id="add-subject-btn">Add Subject</button>
+                <button id="update-subject-btn" style="display: none;">Update Subject</button>
+                <button id="cancel-edit-btn" style="display: none;">Cancel</button>
+            </div>
+            <div class="subject-list" id="subject-list"></div>
+        </div>
+
+        <!-- Timetable Section -->
+        <div class="timetable-section">
+            <h2>Timetable</h2>
+            <div class="timetable" id="timetable"></div>
+        </div>
+
+        <!-- Buttons -->
+        <div class="buttons">
+            <button id="auto-allot-btn">Auto Allot Subjects</button>
+            <button id="reset-timetable-btn" class="reset-btn">Reset Timetable</button>
+        </div>
+    </div>
+
+    <script>
+        // Global variables
+        let subjects = [];
+        let timetable = Array(7).fill().map(() => Array(8).fill('')); // 7 days, 8 periods
+        let editingIndex = -1;
+
+        // Days and periods labels
+        const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+        const periods = Array.from({length: 8}, (_, i) => `Period ${i + 1}`);
+
+        // DOM elements
+        const subjectInput = document.getElementById('subject-input');
+        const addSubjectBtn = document.getElementById('add-subject-btn');
+        const updateSubjectBtn = document.getElementById('update-subject-btn');
+        const cancelEditBtn = document.getElementById('cancel-edit-btn');
+        const subjectList = document.getElementById('subject-list');
+        const timetableDiv = document.getElementById('timetable');
+        const autoAllotBtn = document.getElementById('auto-allot-btn');
+        const resetTimetableBtn = document.getElementById('reset-timetable-btn');
+
+        // Load data from localStorage on page load
+        window.addEventListener('load', () => {
+            const savedSubjects = localStorage.getItem('subjects');
+            const savedTimetable = localStorage.getItem('timetable');
+            if (savedSubjects) {
+                subjects = JSON.parse(savedSubjects);
+            }
+            if (savedTimetable) {
+                timetable = JSON.parse(savedTimetable);
+            }
+            renderSubjects();
+            renderTimetable();
+        });
+
+        // Save data to localStorage
+        function saveData() {
+            localStorage.setItem('subjects', JSON.stringify(subjects));
+            localStorage.setItem('timetable', JSON.stringify(timetable));
+        }
+
+        // Render subject list
+        function renderSubjects() {
+            subjectList.innerHTML = '';
+            subjects.forEach((subject, index) => {
+                const subjectItem = document.createElement('div');
+                subjectItem.className = 'subject-item';
+                subjectItem.innerHTML = `
+                    <span>${subject}</span>
+                    <button class="edit-btn" onclick="editSubject(${index})">Edit</button>
+                    <button class="delete-btn" onclick="deleteSubject(${index})">Delete</button>
+                `;
+                subjectList.appendChild(subjectItem);
+            });
+        }
+
+        // Add subject
+        addSubjectBtn.addEventListener('click', () => {
+            const subjectName = subjectInput.value.trim();
+            if (subjectName) {
+                subjects.push(subjectName);
+                subjectInput.value = '';
+                renderSubjects();
+                saveData();
+            }
+        });
+
+        // Edit subject
+        function editSubject(index) {
+            subjectInput.value = subjects[index];
+            editingIndex = index;
+            addSubjectBtn.style.display = 'none';
+            updateSubjectBtn.style.display = 'inline-block';
+            cancelEditBtn.style.display = 'inline-block';
+        }
+
+        // Update subject
+        updateSubjectBtn.addEventListener('click', () => {
+            const subjectName = subjectInput.value.trim();
+            if (subjectName && editingIndex !== -1) {
+                subjects[editingIndex] = subjectName;
+                subjectInput.value = '';
+                editingIndex = -1;
+                addSubjectBtn.style.display = 'inline-block';
+                updateSubjectBtn.style.display = 'none';
+                cancelEditBtn.style.display = 'none';
+                renderSubjects();
+                saveData();
+            }
+        });
+
+        // Cancel edit
+        cancelEditBtn.addEventListener('click', () => {
+            subjectInput.value = '';
+            editingIndex = -1;
+            addSubjectBtn.style.display = 'inline-block';
+            updateSubjectBtn.style.display = 'none';
+            cancelEditBtn.style.display = 'none';
+        });
+
+        // Delete subject
+        function deleteSubject(index) {
+            subjects.splice(index, 1);
+            renderSubjects();
+            saveData();
+        }
+
+        // Render timetable
+        function renderTimetable() {
+            timetableDiv.innerHTML = '';
+            // Header row
+            timetableDiv.appendChild(createCell('Day/Period', 'day-header'));
+            periods.forEach(period => {
+                timetableDiv.appendChild(createCell(period, 'period-header'));
+            });
+            // Data rows
+            days.forEach((day, dayIndex) => {
+                timetableDiv.appendChild(createCell(day, 'day-header'));
+                timetable[dayIndex].forEach((subject, periodIndex) => {
+                    timetableDiv.appendChild(createCell(subject || '', 'timetable-cell'));
+                });
+            });
+        }
+
+        // Create cell element
+        function createCell(content, className) {
+            const cell = document.createElement('div');
+            cell.className = className;
+            cell.textContent = content;
+            return cell;
+        }
+
+        // Auto allot subjects
+        autoAllotBtn.addEventListener('click', () => {
+            if (subjects.length === 0) {
+                alert('Please add some subjects first.');
+                return;
+            }
+
+            // Calculate distribution
+            const totalSlots = 7 * 8; // 56
+            const n = subjects.length;
+            const base = Math.floor(totalSlots / n);
+            const extra = totalSlots % n;
+
+            // Create count array
+            const counts = Array(n).fill(base);
+            for (let i = 0; i < extra; i++) {
+                counts[i]++;
+            }
+
+            // Shuffle subjects
+            const shuffledSubjects = [...subjects].sort(() => Math.random() - 0.5);
+
+            // Assign subjects to counts
+            const subjectAssignments = [];
+            shuffledSubjects.forEach((subject, index) => {
+                for (let i = 0; i < counts[index]; i++) {
+                    subjectAssignments.push(subject);
+                }
+            });
+
+            // Shuffle the assignments
+            subjectAssignments.sort(() => Math.random() - 0.5);
+
+            // Assign to timetable, ensuring no consecutive in day
+            let assignmentIndex = 0;
+            for (let day = 0; day < 7; day++) {
+                let dayAssignments = [];
+                let availableSubjects = [...subjects];
+                for (let period = 0; period < 8; period++) {
+                    let subject;
+                    if (period === 0) {
+                        // First period, any subject
+                        subject = subjectAssignments[assignmentIndex++];
+                    } else {
+                        // Ensure not consecutive
+                        let validSubjects = availableSubjects.filter(s => s !== timetable[day][period - 1]);
+                        if (validSubjects.length === 0) {
+                            // If no valid, allow any but prefer from assignments
+                            validSubjects = availableSubjects;
+                        }
+                        // Find one that is in remaining assignments
+                        let found = false;
+                        for (let s of validSubjects) {
+                            if (subjectAssignments.slice(assignmentIndex).includes(s)) {
+                                subject = s;
+                                found = true;
+                                break;
+                            }
+                        }
+                        if (!found) {
+                            subject = validSubjects[Math.floor(Math.random() * validSubjects.length)];
+                        }
+                        assignmentIndex++;
+                    }
+                    timetable[day][period] = subject;
+                    // Remove from available if used
+                    availableSubjects = availableSubjects.filter(s => s !== subject);
+                    if (availableSubjects.length === 0) {
+                        availableSubjects = [...subjects];
+                    }
+                }
+            }
+
+            renderTimetable();
+            saveData();
+        });
+
+        // Reset timetable
+        resetTimetableBtn.addEventListener('click', () => {
+            timetable = Array(7).fill().map(() => Array(8).fill(''));
+            renderTimetable();
+            saveData();
+        });
+    </script>
+</body>
+</html>
